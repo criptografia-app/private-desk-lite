@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "private-desk-lite"
+version = "0.1.0"
+description = "Beta/demo fail-closed policy engine for proposed AI-agent transactions. No signing, no keys, no custody."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "CRIPTOGRAFIA" }]
+keywords = ["ai-agents", "policy-engine", "multisig", "security"]
+dependencies = []
+
+[project.scripts]
+private-desk-lite = "private_desk_lite.cli:main"
+
+[tool.setuptools]
+packages = ["private_desk_lite"]
