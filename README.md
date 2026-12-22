@@ -9,7 +9,7 @@
 <p align="center"><strong>A seatbelt for agents that move money. Fail-closed, always.</strong><br>
 Deterministic policy engine between “the agent proposes” and “a human / multisig approves”. No signing. No keys. No custody.</p>
 
-<p align="center">![status: beta · pre-revenue](https://img.shields.io/badge/status-beta%20%C2%B7%20pre-revenue-e09040?style=flat-square&labelColor=04060a) ![policy: fail-closed](https://img.shields.io/badge/policy-fail-closed-F7C948?style=flat-square&labelColor=04060a) ![custody: none](https://img.shields.io/badge/custody-none-19f59a?style=flat-square&labelColor=04060a) ![python: 3.10+ stdlib](https://img.shields.io/badge/python-3.10%2B%20stdlib-3776AB?style=flat-square&labelColor=04060a) ![license: MIT](https://img.shields.io/badge/license-MIT-c8a448?style=flat-square&labelColor=04060a)</p>
+<p align="center"><img alt="status: beta · pre-revenue" src="https://img.shields.io/badge/status-beta%20%C2%B7%20pre-revenue-e09040?style=flat-square&labelColor=04060a"> <img alt="policy: fail-closed" src="https://img.shields.io/badge/policy-fail-closed-F7C948?style=flat-square&labelColor=04060a"> <img alt="custody: none" src="https://img.shields.io/badge/custody-none-19f59a?style=flat-square&labelColor=04060a"> <img alt="python: 3.10+ stdlib" src="https://img.shields.io/badge/python-3.10%2B%20stdlib-3776AB?style=flat-square&labelColor=04060a"> <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-c8a448?style=flat-square&labelColor=04060a"></p>
 
 <p align="center">
   <a href="https://criptografia.app"><strong>criptografia.app</strong></a> ·
