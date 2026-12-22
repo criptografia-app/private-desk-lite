@@ -231,6 +231,24 @@ without echoing, malformed policies allowing nothing, and CLI exit codes.
 Roadmap items are intentions, not commitments or ship dates. This lite SDK
 stays small and auditable on purpose.
 
+## Run with Docker
+
+Nothing to install locally. Every push to `main` publishes a multi-arch image
+(amd64 and arm64) that runs as a non-root user and needs no network access:
+
+- `ghcr.io/criptografia-app/private-desk-lite`
+- `criptografia/private-desk-lite` on Docker Hub
+
+Tags: `latest` (main), `X.Y.Z` and `X.Y` for release tags, `sha-<short>` for each commit.
+
+```bash
+docker run --rm --network none -v "$PWD:/work:ro" ghcr.io/criptografia-app/private-desk-lite \
+  --policy policy.json --proposal proposal.json
+```
+
+The unit tests also run inside Docker: `docker build --target test .`
+(CI runs them on every push and pull request, then smoke-tests the image).
+
 ## FAQ
 
 **Does it hold funds or sign transactions?**
