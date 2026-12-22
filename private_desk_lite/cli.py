@@ -18,7 +18,7 @@ import json
 import sys
 from pathlib import Path
 
-from .policy import Policy, evaluate
+from .policy import Policy, evaluate, evaluate_batch
 
 
 def _load_json(path: str) -> object:
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
             print("error: --proposals file must contain a JSON list",
                   file=sys.stderr)
             return 1
-        decisions = [evaluate(policy, item) for item in raw]
+        decisions = evaluate_batch(policy, raw)
         print(json.dumps([d.to_dict() for d in decisions], indent=2))
     else:
         decisions = [evaluate(policy, raw)]

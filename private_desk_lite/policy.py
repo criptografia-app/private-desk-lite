@@ -14,21 +14,49 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-# Field names that must never appear in a proposal. If one does, the
-# proposal is refused outright and the value is never echoed back.
+# Field names that must never appear anywhere in a proposal, at any depth.
+# Names are compared after normalisation (lower case, no "_", "-", " " or
+# "."), so privateKey, private-key and PRIVATE_KEY all match. If one appears,
+# the proposal is refused outright and the value is never echoed back.
 SENSITIVE_FIELDS = frozenset(
     {
-        "private_key",
         "privatekey",
+        "privkey",
         "seed",
-        "seed_phrase",
+        "seedphrase",
         "mnemonic",
+        "mnemonicphrase",
         "secret",
-        "secret_key",
+        "secretkey",
         "keystore",
         "password",
+        "passphrase",
+        "xprv",
+        "wif",
+        "signingkey",
     }
 )
+
+
+def _normalise_key(key: Any) -> str:
+    return "".join(ch for ch in str(key).lower() if ch.isalnum())
+
+
+def _sensitive_paths(value: Any, path: str = "", depth: int = 0) -> list[str]:
+    """Return the dotted paths (names only, never values) of sensitive keys."""
+    found: list[str] = []
+    if depth > 32:  # pathological nesting: treat as sensitive, fail closed
+        return [path or "<root>"]
+    if isinstance(value, dict):
+        for key, child in value.items():
+            child_path = f"{path}.{key}" if path else str(key)
+            if _normalise_key(key) in SENSITIVE_FIELDS:
+                found.append(child_path)
+            found.extend(_sensitive_paths(child, child_path, depth + 1))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            found.extend(_sensitive_paths(child, f"{path}[{index}]", depth + 1))
+    return found
 
 
 def _to_decimal(value: Any) -> Decimal | None:
@@ -156,7 +184,7 @@ def evaluate(policy: Policy, proposal: Any) -> Decision:
     proposal_id = proposal_id if isinstance(proposal_id, str) else None
 
     # 0. Refuse secret material outright; never echo its value.
-    leaked = sorted(SENSITIVE_FIELDS.intersection(proposal))
+    leaked = sorted(_sensitive_paths(proposal))
     if leaked:
         return Decision(
             "deny",
@@ -316,3 +344,32 @@ def evaluate(policy: Policy, proposal: Any) -> Decision:
         )
     )
     return Decision("allow", (), tuple(checks), proposal_id)
+
+
+def evaluate_batch(policy: Policy, proposals: list[Any]) -> list[Decision]:
+    """Evaluate proposals in order, counting earlier ones against the daily limit.
+
+    Each proposal states ``daily_spent_so_far`` as of before the batch, so
+    evaluating them independently lets N small proposals together exceed the
+    daily limit. Here every proposal that is allowed or sent for human
+    approval adds its amount to a per-asset running total, which is added to
+    the next proposals' ``daily_spent_so_far``.
+    """
+    pending: dict[str, Decimal] = {}
+    decisions: list[Decision] = []
+    for item in proposals:
+        effective = item
+        if isinstance(item, dict):
+            raw_asset = item.get("asset")
+            asset = raw_asset.strip().upper() if isinstance(raw_asset, str) else ""
+            spent = _to_decimal(item.get("daily_spent_so_far"))
+            if asset in pending and spent is not None:
+                effective = {**item, "daily_spent_so_far": str(spent + pending[asset])}
+        decision = evaluate(policy, effective)
+        decisions.append(decision)
+        if decision.status in ("allow", "requires_human_approval") and isinstance(item, dict):
+            asset = str(item.get("asset")).strip().upper()
+            amount = _to_decimal(item.get("amount"))
+            if amount is not None:
+                pending[asset] = pending.get(asset, Decimal(0)) + amount
+    return decisions

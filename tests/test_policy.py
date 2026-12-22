@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from private_desk_lite import Policy, evaluate  # noqa: E402
+from private_desk_lite import Policy, evaluate, evaluate_batch  # noqa: E402
 
 POLICY = Policy.from_dict(
     json.loads((ROOT / "examples" / "policy.json").read_text(encoding="utf-8"))
@@ -119,6 +119,29 @@ class TestEvaluate(unittest.TestCase):
         self.assertNotIn(
             "SHOULD-NEVER-APPEAR", json.dumps(decision.to_dict())
         )
+
+    def test_secret_field_variants_and_nesting_refused(self):
+        for extra in (
+            {"privateKey": "SHOULD-NEVER-APPEAR"},
+            {"Private-Key": "SHOULD-NEVER-APPEAR"},
+            {"SEED_PHRASE": "SHOULD-NEVER-APPEAR"},
+            {"meta": {"mnemonic": "SHOULD-NEVER-APPEAR"}},
+            {"signers": [{"name": "a", "xprv": "SHOULD-NEVER-APPEAR"}]},
+        ):
+            decision = evaluate(POLICY, proposal(**extra))
+            self.assertEqual(decision.status, "deny", extra)
+            self.assertIn("sensitive_material_refused", decision.reasons)
+            self.assertNotIn("SHOULD-NEVER-APPEAR", json.dumps(decision.to_dict()))
+
+    def test_batch_counts_earlier_proposals_against_daily_limit(self):
+        # daily USDC limit 1500, per-tx 500, human threshold 250
+        batch = [proposal(id=f"p{i}", amount="200") for i in range(10)]
+        statuses = [d.status for d in evaluate_batch(POLICY, batch)]
+        self.assertEqual(statuses.count("allow"), 7)  # 7 x 200 = 1400 <= 1500
+        self.assertTrue(all(s == "deny" for s in statuses[7:]))
+        # a denied proposal does not use up the allowance
+        mixed = [proposal(id="big", amount="5000"), proposal(id="ok", amount="200")]
+        self.assertEqual([d.status for d in evaluate_batch(POLICY, mixed)], ["deny", "allow"])
 
     def test_malformed_policy_allows_nothing(self):
         self.assertEqual(

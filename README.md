@@ -197,7 +197,14 @@ internalising:
 
 - **`daily_spent_so_far` must be stated by the caller.** Unknown spend is
   denied (`daily_spent_unknown`), never assumed to be zero — your ledger
-  owns that number, this engine just refuses to guess it.
+  owns that number, this engine just refuses to guess it. Take it from the
+  ledger, never from the agent's own proposal: an agent that can state its
+  spend can state zero.
+- **Batches count against the daily limit together.** With `--proposals`
+  (or `evaluate_batch`), every proposal that is allowed or sent for human
+  approval adds its amount to the running daily total of the ones after it.
+- **Key material is refused at any depth**, under any spelling
+  (`privateKey`, `private-key`, `meta.mnemonic`, …).
 - **Amounts are decimal strings**, parsed with `Decimal`. Booleans, `NaN`,
   infinities, and non-positive amounts are denied (`invalid_amount`).
 
