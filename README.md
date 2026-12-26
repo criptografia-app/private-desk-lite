@@ -197,14 +197,7 @@ internalising:
 
 - **`daily_spent_so_far` must be stated by the caller.** Unknown spend is
   denied (`daily_spent_unknown`), never assumed to be zero — your ledger
-  owns that number, this engine just refuses to guess it. Take it from the
-  ledger, never from the agent's own proposal: an agent that can state its
-  spend can state zero.
-- **Batches count against the daily limit together.** With `--proposals`
-  (or `evaluate_batch`), every proposal that is allowed or sent for human
-  approval adds its amount to the running daily total of the ones after it.
-- **Key material is refused at any depth**, under any spelling
-  (`privateKey`, `private-key`, `meta.mnemonic`, …).
+  owns that number, this engine just refuses to guess it.
 - **Amounts are decimal strings**, parsed with `Decimal`. Booleans, `NaN`,
   infinities, and non-positive amounts are denied (`invalid_amount`).
 
@@ -238,23 +231,48 @@ without echoing, malformed policies allowing nothing, and CLI exit codes.
 Roadmap items are intentions, not commitments or ship dates. This lite SDK
 stays small and auditable on purpose.
 
-## Run with Docker
+## Research alignment — Anthropic `crypto-notes`
 
-Nothing to install locally. Every push to `main` publishes a multi-arch image
-(amd64 and arm64) that runs as a non-root user and needs no network access:
+In December 2026 Anthropic published
+[`crypto-notes`](https://github.com/anthropics/crypto-notes), a public set of
+cryptography research notes (rough, unpolished, CC0/MIT). We track it because
+it works on exactly the problems CRIPTOGRAFIA builds for: post-quantum
+signatures, threshold signing, and what happens to custody when the
+cryptography changes underneath it.
 
-- `ghcr.io/criptografia-app/private-desk-lite`
-- `criptografia/private-desk-lite` on Docker Hub
+**Honest framing:** the constructions below are *research we align our
+roadmap with* — they are **not implemented in this tool today**, and nothing
+here is an endorsement by Anthropic. Where a note maps to something this
+tool already does, we say so; where it is future work, we say that too.
 
-Tags: `latest` (main), `X.Y.Z` and `X.Y` for release tags, `sha-<short>` for each commit.
+This lite policy engine is the open demonstration of **PRIVATE**,
+CRIPTOGRAFIA's agentic crypto private bank: nine AI desks operating on the
+client's own Safe multisig, fail-closed. Today the approval layer is a
+classical multisig plus this deterministic policy check. The research that
+shapes where PRIVATE goes next:
 
-```bash
-docker run --rm --network none -v "$PWD:/work:ro" ghcr.io/criptografia-app/private-desk-lite \
-  --policy policy.json --proposal proposal.json
-```
+- [000001 — Threshold ML-DSA](https://github.com/anthropics/crypto-notes/blob/main/notes/000001-threshold-ml-dsa/README.md) — threshold
+  signatures that output an ordinary FIPS 204 ML-DSA signature, so a group
+  can sign post-quantum without any party holding the whole key. This is
+  the long-term replacement for classical multisig approval in PRIVATE:
+  desks propose, a threshold of signers approves, verifiers see one
+  standard signature. **Roadmap, not implemented.**
+- [000005 — PQ VOPRF](https://github.com/anthropics/crypto-notes/blob/main/notes/000005-pq-voprf/README.md) — post-quantum verifiable oblivious
+  pseudorandom functions: query a service without revealing what you
+  queried. For a private bank, that is the shape of privacy-preserving
+  lookups (sanctions/allowlist checks, price or risk queries) that do not
+  leak the client's intent. **Roadmap, not implemented.**
+- [000008 — Threshold MPC-in-the-head](https://github.com/anthropics/crypto-notes/blob/main/notes/000008-threshold-mpc-in-the-head/README.md)
+  and [000096 — Shamir secret sharing, leakage-resilient](https://github.com/anthropics/crypto-notes/blob/main/notes/000096-shamir-prime-field-leakage-resilient/README.md)
+  — how approval quorums and secret shares behave when parts leak. Our
+  current multi-approver quorum roadmap item is classical; these notes are
+  the reference for doing it post-quantum and leakage-aware.
 
-The unit tests also run inside Docker: `docker build --target test .`
-(CI runs them on every push and pull request, then smoke-tests the image).
+What is true today: fail-closed policy decisions (`allow` / `deny` /
+`requires_human_approval`), no keys, no signing, no custody. The notes
+above are why the policy layer is built to sit *in front of* whatever
+signer — classical multisig now, threshold ML-DSA later — without changing
+the policy contract.
 
 ## FAQ
 
